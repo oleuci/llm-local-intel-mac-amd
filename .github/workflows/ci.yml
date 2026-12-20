@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash syntax (bash -n)
+        run: |
+          rc=0
+          while IFS= read -r f; do
+            echo "bash -n $f"
+            bash -n "$f" || rc=1
+          done < <(git ls-files '*.sh')
+          exit $rc
+
+      - name: ShellCheck (warnings and errors)
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          shellcheck --severity=warning "${files[@]}"
+
+      - name: Validate property lists
+        run: |
+          rc=0
+          while IFS= read -r f; do
+            echo "plist $f"
+            python3 -c "import plistlib,sys; plistlib.load(open(sys.argv[1],'rb'))" "$f" || rc=1
+          done < <(git ls-files '*.plist')
+          exit $rc

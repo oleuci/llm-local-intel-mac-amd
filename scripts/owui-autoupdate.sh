@@ -54,7 +54,7 @@ REPORT="$STATE_DIR/last-report.txt"
 TS=$(date +%Y%m%d-%H%M%S)
 : > "$STATE_DIR/current-run.txt"
 
-log() { local m="$(date '+%F %T') $*"; echo "$m" | tee -a "$LOG" >> "$STATE_DIR/current-run.txt"; }
+log() { local m; m="$(date '+%F %T') $*"; echo "$m" | tee -a "$LOG" >> "$STATE_DIR/current-run.txt"; }
 D() { $DOCKER "$@"; }
 
 send_report() {  # $1 = sujet ; corps = current-run.txt
@@ -79,7 +79,7 @@ fi
 trap 'rm -rf "$LOCK"' EXIT
 
 # ---- attendre Docker (cas du demarrage) ---------------------------------
-for i in $(seq 1 90); do D info >/dev/null 2>&1 && break; sleep 10; done
+for _ in $(seq 1 90); do D info >/dev/null 2>&1 && break; sleep 10; done
 if ! D info >/dev/null 2>&1; then log "Docker indisponible apres 15 min, abandon"; exit 1; fi
 
 wait_healthy() {  # $1 = delai max (s)
@@ -104,7 +104,7 @@ else
         https://api.github.com/repos/open-webui/open-webui/releases/latest \
         | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)
 fi
-if ! echo "$NEW" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then log "Derniere version GitHub illisible ('$NEW')"; exit 1; fi
+if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$NEW"; then log "Derniere version GitHub illisible ('$NEW')"; exit 1; fi
 
 newer=$(printf '%s\n%s\n' "$CUR" "$NEW" | sort -V | tail -1)
 if [ "$NEW" = "$CUR" ] || [ "$newer" = "$CUR" ]; then
@@ -217,7 +217,7 @@ if [ -z "$fail" ]; then
   ans=$(curl -s -m 240 -H "Authorization: Bearer $T2" -H 'Content-Type: application/json' "$PORT_URL/api/chat/completions" \
         -d "{\"model\":\"$CHAT_MODEL\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Reponds uniquement par le mot : bonjour\"}]}" \
         | python3 -c 'import sys,json; print(json.load(sys.stdin)["choices"][0]["message"]["content"].strip())' 2>/dev/null)
-  echo "$ans" | grep -qi bonjour || fail="conversation de test sans reponse attendue ($CHAT_MODEL)"
+  grep -qi bonjour <<< "$ans" || fail="conversation de test sans reponse attendue ($CHAT_MODEL)"
 fi
 [ "${OWUI_AU_FAIL_TEST:-0}" = 1 ] && [ -z "$fail" ] && fail="echec simule (OWUI_AU_FAIL_TEST=1)"
 
