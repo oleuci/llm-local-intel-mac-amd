@@ -9,7 +9,7 @@ for c in open-webui searxng; do
   command -v docker >/dev/null 2>&1 && docker rm -f "$c" >/dev/null 2>&1 && echo "removed container: $c" || true
 done
 command -v docker >/dev/null 2>&1 && docker network rm owui-net >/dev/null 2>&1 || true
-for l in com.llamacpp.vulkan com.whisper.stt com.ollama.serve com.colima.start; do
+for l in com.owui.autoupdate com.llamacpp.vulkan com.whisper.stt com.ollama.serve com.colima.start; do
   launchctl bootout "gui/$UID_/$l" 2>/dev/null && echo "stopped: $l" || true
   rm -f "$HOME/Library/LaunchAgents/$l.plist"
 done

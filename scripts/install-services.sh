@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 LA="$HOME/Library/LaunchAgents"
 UID_="$(id -u)"
-mkdir -p "$LA" ~/Library/Logs/{ollama,llama-vk,whisper-stt,colima}
+mkdir -p "$LA" ~/Library/Logs/{ollama,llama-vk,whisper-stt,colima,owui}
 
 # Router model presets: render llama/models.ini, keeping only the models whose file is present
 # (e.g. the Gemma sections are dropped unless install.sh ran with --gemma).
@@ -24,6 +24,10 @@ fi
 
 for p in launchd/*.plist; do
   label="$(basename "$p" .plist)"
+  # Auto-update agent: load it only once you've created its config (see owui-autoupdate.conf.example)
+  if [ "$label" = com.owui.autoupdate ] && [ ! -f "$HOME/.config/owui-autoupdate/local.conf" ]; then
+    echo "skipped: $label (no config at ~/.config/owui-autoupdate/local.conf)"; continue
+  fi
   # Skip services whose program is not installed (e.g. Ollama, or Colima/Whisper without --full)
   exe="$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$p" | sed "s#__HOME__#$HOME#g")"
   if [ ! -x "$exe" ]; then echo "skipped: $label (not installed: $exe)"; continue; fi
