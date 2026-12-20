@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- OPTIONAL, not installed by install.sh. Image generation: stable-diffusion.cpp (Vulkan/MoltenVK) + Z-Image-Turbo.
-     --offload-to-cpu: weights stay in RAM and move to the GPU only while an image is generated (VRAM left to the LLM).
+     offload-to-cpu: weights stay in RAM and move to the GPU only while an image is generated (VRAM left to the LLM).
      APIs on 127.0.0.1:8093: AUTOMATIC1111 (/sdapi/v1/txt2img) and OpenAI (/v1/images/generations).
      Install: see extras/image-generation/README.md -->
 <plist version="1.0"><dict>
