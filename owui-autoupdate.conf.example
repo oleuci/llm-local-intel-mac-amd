@@ -1,0 +1,51 @@
+# Example configuration for scripts/owui-autoupdate.sh
+# Copy to ~/.config/owui-autoupdate/local.conf and adjust, then run
+# scripts/install-services.sh to load the nightly LaunchAgent.
+# This file is sourced as a shell script: these are plain shell assignments.
+
+# --- deployment mode ------------------------------------------------------
+MODE=run                       # "run" (docker run, this repo's macOS setup) or "compose"
+
+# --- container + data (defaults match scripts/owui-docker.sh) -------------
+CTR=open-webui
+DATA="$HOME/.local/share/open-webui-docker"   # host data dir bind-mounted at /app/backend/data
+DOCKER="$HOME/.local/bin/docker"              # docker CLI (this repo installs it here)
+PORT_URL=http://127.0.0.1:3000
+IMAGE_REPO=ghcr.io/open-webui/open-webui
+
+# --- where the script keeps its state and backups ------------------------
+STATE_DIR="$HOME/.local/state/owui-autoupdate"
+BACKUP_DIR="$HOME/.local/share/owui-backups"
+KEEP_BACKUPS=3
+TAR_EXCLUDES="cache"           # data subdirs to leave out of the backup (space-separated)
+
+# --- MODE=run only: flags to recreate the container ----------------------
+# Everything EXCEPT -e environment variables: those are carried over automatically
+# from the running container, so WEBUI_SECRET_KEY (your sessions) and the settings
+# you seeded at first start are preserved. These flags match scripts/owui-docker.sh.
+RUN_ARGS="--network owui-net -p 127.0.0.1:3000:8080 --add-host=host.docker.internal:host-gateway -v $DATA:/app/backend/data"
+
+# --- MODE=compose only (ignored in run mode) -----------------------------
+# COMPOSE_DIR="/path/to/your/stack"   # directory that holds docker-compose.yml
+# COMPOSE_SERVICE=open-webui          # the service to recreate
+
+# --- functional probe run after the switch -------------------------------
+HEALTH_TIMEOUT=900
+EXPECT_OWNERS="ollama"         # model sources that must still be present (owned_by); e.g. "ollama openai"
+CHAT_MODEL="qwen3.5-9b-gpu"    # a model id that exists in YOUR instance, used for a one-line test chat
+
+# Health-check service account (see scripts/owui-create-healthcheck.sh).
+# Since Open WebUI 0.14.2 a token must map to a real session, so the probe signs
+# in as this dedicated admin account. Create it once; its password lives in the
+# file below (chmod 600), never on a command line.
+HC_EMAIL=healthcheck@local
+HC_CRED_FILE="$STATE_DIR/healthcheck.cred"
+
+# --- optional report hook -------------------------------------------------
+# A command that receives the report on stdin (its first line is the subject).
+# Leave empty to only write the log and show a macOS notification.
+# Example with the system mailer:
+# REPORT_CMD='mail -s "Open WebUI auto-update" you@example.com'
+REPORT_CMD=""
+
+HOSTLABEL="$(hostname)"

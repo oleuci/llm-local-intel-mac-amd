@@ -27,12 +27,13 @@ Three models are served behind one OpenAI-compatible endpoint (llama.cpp **route
 9. [Using the API](#using-the-api)
 10. [Open WebUI: why Docker on an Intel Mac](#open-webui-why-docker-on-an-intel-mac)
 11. [Open WebUI setup](#open-webui-setup)
-12. [Web search (local SearXNG)](#web-search-local-searxng)
-13. [Speech-to-text (dictation)](#speech-to-text-dictation)
-14. [Image generation (optional, tested then uninstalled)](#image-generation-optional)
-15. [Troubleshooting](#troubleshooting)
-16. [Lessons learned](#lessons-learned)
-17. [Uninstall](#uninstall) · [License](#license)
+12. [Automatic updates (optional)](#automatic-updates-optional)
+13. [Web search (local SearXNG)](#web-search-local-searxng)
+14. [Speech-to-text (dictation)](#speech-to-text-dictation)
+15. [Image generation (optional, tested then uninstalled)](#image-generation-optional)
+16. [Troubleshooting](#troubleshooting)
+17. [Lessons learned](#lessons-learned)
+18. [Uninstall](#uninstall) · [License](#license)
 
 ---
 
@@ -418,6 +419,21 @@ All the router's models show up automatically in the model selector. Then config
 5. Optional: a **domain glossary** in the system prompt. See [Lessons learned](#lessons-learned) and [`open-webui/system-prompt-sante-fr.md`](open-webui/system-prompt-sante-fr.md).
 
 The simplest setup is **one entry per model**, without "fast/thinking" pairs, if you rarely need thinking mode. In that case, set the **task model to empty** (= the model of the conversation). If it is set to a fixed model, every title or tag generation makes the router switch models (5-12 s each, and "Server disconnected" on the answer in progress).
+
+## Automatic updates (optional)
+
+`scripts/owui-autoupdate.sh` keeps the Open WebUI container on the latest stable release from GitHub, **safely**: it pulls the new image, stops the container, backs up the data directory, switches, then runs a **functional probe** (healthy; version matches; a bogus token is rejected with 401; a real admin sign-in works; the model list and active functions are still there; a one-line test chat answers). If any check fails it **rolls back automatically** to the previous version and its data. A version that fails twice is skipped until you clear its marker. It runs nightly at 02:15 and at login, under `caffeinate` so the Mac can't sleep mid-run, and does nothing when you are already up to date.
+
+Since Open WebUI 0.14.2 an API token must map to a real session, so the probe **signs in** as a dedicated admin service account rather than minting a token. Set it up once:
+
+```bash
+mkdir -p ~/.config/owui-autoupdate
+cp owui-autoupdate.conf.example ~/.config/owui-autoupdate/local.conf   # then edit it
+scripts/owui-create-healthcheck.sh ~/.config/owui-autoupdate/local.conf   # creates the service account + cred file (chmod 600)
+scripts/install-services.sh          # loads com.owui.autoupdate now that the config exists
+```
+
+`--check` reports whether a newer version exists without changing anything; `--force-version X.Y.Z` targets a specific version (for testing). Backups live in `~/.local/share/owui-backups` (3 kept); the log, state and a `ROLLBACK.txt` with manual recovery steps in `~/.local/state/owui-autoupdate`. Set `REPORT_CMD` in the config to e-mail yourself the one-line result. It never logs conversation content: the only message ever sent is the synthetic test chat, and only its success is recorded. For a Linux server running the stack with Docker Compose, set `MODE=compose` (and `COMPOSE_DIR` / `COMPOSE_SERVICE`) in the config and drive it from a systemd timer instead of the LaunchAgent.
 
 ## Web search (local SearXNG)
 

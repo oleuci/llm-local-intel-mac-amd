@@ -27,12 +27,13 @@ Trois modèles sont servis derrière une seule adresse compatible OpenAI (**mode
 9. [Utiliser l'API](#utiliser-lapi)
 10. [Open WebUI : pourquoi Docker sur Mac Intel](#open-webui--pourquoi-docker-sur-mac-intel)
 11. [Configurer Open WebUI](#configurer-open-webui)
-12. [Recherche web (SearXNG local)](#recherche-web-searxng-local)
-13. [Dictée vocale](#dictée-vocale)
-14. [Génération d'images (optionnelle, testée puis désinstallée)](#génération-dimages-optionnelle)
-15. [Dépannage](#dépannage)
-16. [Enseignements](#enseignements)
-17. [Désinstallation](#désinstallation) · [Licence](#licence)
+12. [Mises à jour automatiques (optionnelles)](#mises-à-jour-automatiques-optionnelles)
+13. [Recherche web (SearXNG local)](#recherche-web-searxng-local)
+14. [Dictée vocale](#dictée-vocale)
+15. [Génération d'images (optionnelle, testée puis désinstallée)](#génération-dimages-optionnelle)
+16. [Dépannage](#dépannage)
+17. [Enseignements](#enseignements)
+18. [Désinstallation](#désinstallation) · [Licence](#licence)
 
 ---
 
@@ -418,6 +419,21 @@ Tous les modèles du routeur apparaissent automatiquement dans le sélecteur. Pu
 5. Optionnel : un **glossaire métier** dans le prompt système. Voir [Enseignements](#enseignements) et [`open-webui/system-prompt-sante-fr.md`](open-webui/system-prompt-sante-fr.md).
 
 Le plus simple est **une seule entrée par modèle**, sans paires « rapide/réflexion », si vous utilisez rarement la réflexion. Dans ce cas, laissez le **modèle de tâche vide** (= le modèle de la conversation). S'il est fixé sur un modèle, chaque génération de titre ou de tags fait basculer le routeur d'un modèle à l'autre (5 à 12 s à chaque fois, et « Server disconnected » sur la réponse en cours).
+
+## Mises à jour automatiques (optionnelles)
+
+`scripts/owui-autoupdate.sh` maintient le conteneur Open WebUI sur la dernière version stable publiée sur GitHub, **sans risque** : il télécharge la nouvelle image, arrête le conteneur, sauvegarde le dossier de données, bascule, puis lance une **sonde fonctionnelle** (conteneur sain ; version correcte ; un jeton bidon rejeté en 401 ; connexion réelle d'un compte admin ; la liste des modèles et les fonctions actives toujours présentes ; une conversation de test d'une ligne qui répond). Si un contrôle échoue, il **revient automatiquement en arrière** vers la version et les données précédentes. Une version qui échoue deux fois est ignorée tant qu'on n'efface pas son marqueur. Il tourne chaque nuit à 02h15 et à l'ouverture de session, sous `caffeinate` pour que le Mac ne se mette pas en veille pendant l'opération, et ne fait rien si l'on est déjà à jour.
+
+Depuis Open WebUI 0.14.2, un jeton doit correspondre à une session réelle : la sonde **se connecte** donc avec un compte de service admin dédié au lieu de forger un jeton. Mise en place, une seule fois :
+
+```bash
+mkdir -p ~/.config/owui-autoupdate
+cp owui-autoupdate.conf.example ~/.config/owui-autoupdate/local.conf   # puis l'éditer
+scripts/owui-create-healthcheck.sh ~/.config/owui-autoupdate/local.conf   # crée le compte de service + le fichier de mot de passe (chmod 600)
+scripts/install-services.sh          # charge com.owui.autoupdate une fois la conf créée
+```
+
+`--check` indique seulement s'il existe une version plus récente, sans rien changer ; `--force-version X.Y.Z` vise une version précise (pour tester). Les sauvegardes sont dans `~/.local/share/owui-backups` (3 conservées) ; le journal, l'état et un `ROLLBACK.txt` (procédure de retour manuel) dans `~/.local/state/owui-autoupdate`. Renseignez `REPORT_CMD` dans la conf pour recevoir le résultat d'une ligne par courriel. Le contenu des conversations n'est jamais journalisé : le seul message envoyé est la conversation de test synthétique, et seule sa réussite est consignée. Pour un serveur Linux faisant tourner la pile avec Docker Compose, mettez `MODE=compose` (et `COMPOSE_DIR` / `COMPOSE_SERVICE`) dans la conf et déclenchez-le par un timer systemd plutôt que par le LaunchAgent.
 
 ## Recherche web (SearXNG local)
 
